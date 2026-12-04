@@ -47,6 +47,13 @@
         if (node && node.parentNode) node.parentNode.removeChild(node);
     }
 
+    /** Lightens an "r,g,b" string by n (for card surfaces). */
+    function mix(rgb, n) {
+        var p = String(rgb).split(',');
+        for (var i = 0; i < p.length; i++) p[i] = Math.min(255, parseInt(p[i], 10) + n);
+        return p.join(',');
+    }
+
     function hexToRgb(h) {
         var r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h || '');
         return r ? parseInt(r[1], 16) + ',' + parseInt(r[2], 16) + ',' + parseInt(r[3], 16) : '229,9,20';
@@ -245,7 +252,22 @@
         cast: ['Top cast', 'У ролях', 'В ролях'],
         duration: ['Duration', 'Тривалість', 'Продолжительность'],
         min: ['min', 'хв', 'мин'],
-        close: ['Close', 'Закрити', 'Закрыть']
+        close: ['Close', 'Закрити', 'Закрыть'],
+        sec_extras: ['Extras', 'Додатково', 'Дополнительно'],
+        preset: ['Theme style', 'Стиль теми', 'Стиль темы'],
+        preset_d: ['Sets colours, buttons and cards at once; fine-tune below', 'Одразу задає кольори, кнопки й картки; далі можна підлаштувати', 'Сразу задаёт цвета, кнопки и карточки; дальше можно подстроить'],
+        preset_custom: ['My settings', 'Мої налаштування', 'Мои настройки'],
+        trailer: ['Background trailer', 'Трейлер у фоні', 'Трейлер в фоне'],
+        trailer_d: ['Muted trailer on the movie page after 3 s. Auto: TV and PC, off on phones and in Lite', 'Беззвучний трейлер на сторінці фільму через 3 с. Авто: ТВ і ПК, вимкнено на телефонах і в легкому режимі', 'Беззвучный трейлер на странице фильма через 3 с. Авто: ТВ и ПК, выключен на телефонах и в лёгком режиме'],
+        continue_row: ['"Continue movies" row', 'Ряд «Додивитися фільми»', 'Ряд «Досмотреть фильмы»'],
+        continue_movies: ['Continue movies', 'Додивитися фільми', 'Досмотреть фильмы'],
+        top10_set: ['Top 10 row', 'Ряд «Топ-10»', 'Ряд «Топ-10»'],
+        top10: ['Top 10 today', 'Топ-10 сьогодні', 'Топ-10 сегодня'],
+        rows_d: ['Shown on the main screen after it reloads', 'Зʼявиться на головній після її оновлення', 'Появится на главной после её обновления'],
+        progress_set: ['Progress bars on cards', 'Прогрес на картках', 'Прогресс на карточках'],
+        preview_set: ['Card preview on long focus', 'Превʼю картки при затримці фокуса', 'Превью карточки при задержке фокуса'],
+        preview_hint: ['OK — open', 'OK — відкрити', 'OK — открыть'],
+        movie: ['Movie', 'Фільм', 'Фильм']
     };
 
     function langIndex() {
@@ -580,6 +602,7 @@
             }
 
             addAboutButton(render, movie, type);
+            startTrailer(hero, movie, e.data.videos || movie.videos);
 
             if (!titleElem.length) return;
             var lang = LogoEngine._getLang();
@@ -654,12 +677,315 @@
         if (window.MutationObserver) {
             new MutationObserver(function () {
                 if (timer) return;
-                timer = setTimeout(function () { timer = null; colorizeRatings(); }, 250);
+                timer = setTimeout(function () { timer = null; colorizeRatings(); decorateCards(); }, 250);
             }).observe(document.body, { childList: true, subtree: true });
         } else {
-            setInterval(colorizeRatings, 1500);
+            setInterval(function () { colorizeRatings(); decorateCards(); }, 1500);
         }
         colorizeRatings();
+        decorateCards();
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    //  SECTION 5b — EXTRAS (trailer, continue row, top-10, preview, presets)
+    // ─────────────────────────────────────────────────────────────────
+
+    function extraOn(key, def) {
+        return store(key, def) === 'on';
+    }
+
+    // ── Presets: one choice sets a bundle of options ──
+    var PRESETS = {
+        netflix: { ntflx_accent_color: '#e50914', ntflx_bg_tone: 'black', ntflx_font_family: 'Montserrat', ntflx_btn_style: 'glass', ntflx_btn_opacity: '0.18', ntflx_btn_shape: 'pill', ntflx_btn_focus: 'accent', ntflx_card_radius: '8px', ntflx_card_scale: '1.08', ntflx_card_glow: 'on', ntflx_card_border_focus: 'accent', ntflx_menu_focus: 'fill', ntflx_sidebar_opacity: '0.45', ntflx_backdrop_blur: '30px', ntflx_perf_mode: 'auto' },
+        gold: { ntflx_accent_color: '#d4af37', ntflx_bg_tone: 'graphite', ntflx_font_family: 'Montserrat', ntflx_btn_style: 'outline', ntflx_btn_opacity: '0.18', ntflx_btn_shape: 'round', ntflx_btn_focus: 'ring', ntflx_card_radius: '4px', ntflx_card_scale: '1.08', ntflx_card_glow: 'on', ntflx_card_border_focus: 'accent', ntflx_menu_focus: 'line', ntflx_sidebar_opacity: '0.75', ntflx_backdrop_blur: '30px', ntflx_perf_mode: 'auto' },
+        midnight: { ntflx_accent_color: '#007aff', ntflx_bg_tone: 'midnight', ntflx_font_family: 'Inter', ntflx_btn_style: 'glass', ntflx_btn_opacity: '0.28', ntflx_btn_shape: 'pill', ntflx_btn_focus: 'white', ntflx_card_radius: '12px', ntflx_card_scale: '1.12', ntflx_card_glow: 'on', ntflx_card_border_focus: 'white', ntflx_menu_focus: 'fill', ntflx_sidebar_opacity: '0.45', ntflx_backdrop_blur: '50px', ntflx_perf_mode: 'auto' },
+        amoled: { ntflx_accent_color: '#ff2d78', ntflx_bg_tone: 'black', ntflx_font_family: 'system', ntflx_btn_style: 'solid', ntflx_btn_opacity: '0.4', ntflx_btn_shape: 'round', ntflx_btn_focus: 'accent', ntflx_card_radius: '8px', ntflx_card_scale: '1.05', ntflx_card_glow: 'off', ntflx_card_border_focus: 'accent', ntflx_menu_focus: 'fill', ntflx_sidebar_opacity: '0.95', ntflx_backdrop_blur: '0px', ntflx_perf_mode: 'lite', ntflx_trailer: 'off' }
+    };
+
+    function applyPreset(name) {
+        var p = PRESETS[name];
+        if (!p) return;
+        for (var k in p) if (p.hasOwnProperty(k)) Lampa.Storage.set(k, p[k]);
+        injectCSS();
+    }
+
+    // ── 1. Background trailer on the movie page ──
+    function trailerAllowed() {
+        var mode = store('ntflx_trailer', 'auto');
+        if (mode === 'off') return false;
+        if (isLite()) return false;
+        if (mode === 'auto' && isTouchScreen()) return false; // phones: save data by default
+        return true;
+    }
+
+    function removeTrailers(all) {
+        var list = document.querySelectorAll('.ntflx-trailer');
+        for (var i = 0; i < list.length; i++) {
+            var el = list[i];
+            if (all || !$(el).closest('.activity--active').length) removeNode(el);
+        }
+    }
+
+    function pickTrailer(videos) {
+        var list = (videos && (videos.results || videos)) || [];
+        var best = null;
+        for (var i = 0; i < list.length; i++) {
+            var v = list[i];
+            if (!v || v.site !== 'YouTube' || !v.key) continue;
+            if (v.type === 'Trailer') return v.key;
+            if (!best && (v.type === 'Teaser' || v.type === 'Clip')) best = v.key;
+        }
+        return best;
+    }
+
+    function startTrailer(hero, movie, videos) {
+        if (!trailerAllowed() || !hero.length || hero.find('.ntflx-trailer').length) return;
+        function play(key) {
+            if (!key || !hero.closest('.activity--active').length || !trailerAllowed()) return;
+            var box = $('<div class="ntflx-trailer"></div>');
+            var src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(key) +
+                '?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&loop=1&playlist=' + encodeURIComponent(key);
+            var frame = $('<iframe allow="autoplay; encrypted-media" tabindex="-1" frameborder="0"></iframe>');
+            frame.on('load', function () {
+                // the player shows a still first; reveal once it is likely playing
+                setTimeout(function () { box.addClass('ntflx-trailer--on'); }, 2500);
+            });
+            frame.attr('src', src);
+            box.append(frame);
+            hero.prepend(box);
+            // stop after a while so it does not run in the background forever
+            setTimeout(function () { box.removeClass('ntflx-trailer--on'); setTimeout(function () { box.remove(); }, 900); }, 150000);
+        }
+        var key = pickTrailer(videos);
+        setTimeout(function () {
+            if (key) { play(key); return; }
+            var type = movie.name ? 'tv' : 'movie';
+            $.get(Lampa.TMDB.api(type + '/' + movie.id + '/videos?api_key=' + Lampa.TMDB.key() + '&language=' + langCode() + ',en'), function (d) { play(pickTrailer(d)); });
+        }, 3000);
+    }
+
+    // ── 2/3. Rows on the main screen (Lampa ContentRows) ──
+    function cardProgress(data) {
+        try {
+            if (!data || !Lampa.Timeline || !Lampa.Timeline.watched) return null;
+            if (data.original_name || data.first_air_date) {
+                var list = Lampa.Timeline.watched(data, true);
+                if (!list || !list.length) return null;
+                var last = list[list.length - 1];
+                return { percent: last.view.percent || 0, label: 'E' + last.ep };
+            }
+            var tm = Lampa.Timeline.watched(data, true);
+            if (!tm || !tm.percent) return null;
+            var left = tm.duration && tm.time ? Math.max(0, Math.round((tm.duration - tm.time) / 60)) : 0;
+            return { percent: tm.percent, left: left };
+        } catch (e) { return null; }
+    }
+
+    function initRows() {
+        if (window.__ntflx_rows_bound || !Lampa.ContentRows || !Lampa.ContentRows.add) return;
+        window.__ntflx_rows_bound = true;
+
+        Lampa.ContentRows.add({
+            name: 'ntflx_continue_movies',
+            title: t('continue_movies'),
+            index: 0,
+            screen: ['main'],
+            call: function () {
+                if (!extraOn('ntflx_continue_row', 'on') || !Lampa.Favorite) return;
+                var hist = [];
+                try { hist = Lampa.Favorite.get({ type: 'history' }) || []; } catch (e) { return; }
+                var out = [];
+                for (var i = 0; i < hist.length && out.length < 12; i++) {
+                    var c = hist[i];
+                    if (!c || c.original_name || c.first_air_date) continue; // series: Lampa has its own row
+                    var p = cardProgress(c);
+                    if (!p || p.percent < 2 || p.percent > 95) continue;
+                    var copy = $.extend(true, {}, c);
+                    copy.params = { style: { name: 'wide' } };
+                    copy.ntflx_progress = p.percent;
+                    out.push(copy);
+                }
+                if (!out.length) return;
+                return function (call) {
+                    call({ results: out, title: t('continue_movies'), nomore: true, params: { items: { view: 3 } } });
+                };
+            }
+        });
+
+        Lampa.ContentRows.add({
+            name: 'ntflx_top10',
+            title: t('top10'),
+            index: 1,
+            screen: ['main'],
+            call: function () {
+                if (!extraOn('ntflx_top10', 'on')) return;
+                var src = Lampa.Api && Lampa.Api.sources && Lampa.Api.sources.tmdb;
+                if (!src || !src.get) return;
+                return function (call) {
+                    src.get('trending/all/day', {}, function (json) {
+                        var res = (json && json.results ? json.results : []).slice(0, 10);
+                        for (var i = 0; i < res.length; i++) res[i].ntflx_rank = i + 1;
+                        call({ results: res, title: t('top10'), nomore: true, source: 'tmdb' });
+                    }, function () { call(); });
+                };
+            }
+        });
+    }
+
+    /** Marks cards (rank numbers, progress bars). Called from the card observer. */
+    function decorateCards() {
+        var showProgress = extraOn('ntflx_progress', 'on');
+        var cards = document.querySelectorAll('.card:not([data-ntflx-deco])');
+        for (var i = 0; i < cards.length; i++) {
+            var el = cards[i];
+            el.setAttribute('data-ntflx-deco', '1');
+            var d = el.card_data;
+            if (!d) continue;
+            if (d.ntflx_rank) {
+                el.className += ' ntflx-rank';
+                el.setAttribute('data-rank', d.ntflx_rank);
+                var num = document.createElement('div');
+                num.className = 'ntflx-rank__num';
+                num.appendChild(document.createTextNode(String(d.ntflx_rank)));
+                el.insertBefore(num, el.firstChild);
+            }
+            if (!showProgress) continue;
+            var pct = d.ntflx_progress;
+            var info = null;
+            if (!pct) { info = cardProgress(d); pct = info ? info.percent : 0; }
+            if (pct && pct > 1 && pct < 98) {
+                var view = el.querySelector('.card__view');
+                if (!view) continue;
+                var bar = document.createElement('div');
+                bar.className = 'ntflx-progress';
+                var fill = document.createElement('div');
+                fill.className = 'ntflx-progress__fill';
+                fill.style.width = Math.round(pct) + '%';
+                bar.appendChild(fill);
+                view.appendChild(bar);
+                if (info && info.label) {
+                    var lab = document.createElement('div');
+                    lab.className = 'ntflx-progress__label';
+                    lab.appendChild(document.createTextNode(info.label));
+                    view.appendChild(lab);
+                }
+            }
+        }
+    }
+
+    // ── 4. Preview when focus rests on a card ──
+    var previewTimer = null;
+    var previewEl = null;
+
+    function hidePreview() {
+        clearTimeout(previewTimer);
+        if (previewEl) { removeNode(previewEl); previewEl = null; }
+    }
+
+    function previewAllowed() {
+        return extraOn('ntflx_preview', 'on') && !isLite() && !isTouchScreen() && !$('body').hasClass('ntflx-overlay-open') && !$('body').hasClass('settings--open');
+    }
+
+    function showPreview(card) {
+        var d = card && card.card_data;
+        if (!d || !d.id || d.ntflx_rank === undefined && !(d.title || d.name)) return;
+        if (!document.body.contains(card) || card.className.indexOf('focus') === -1) return;
+        var r = card.getBoundingClientRect();
+        if (r.width < 40 || r.bottom < 0 || r.top > window.innerHeight) return;
+
+        var accent = store('ntflx_accent_color', '#e50914');
+        var w = Math.min(Math.max(r.width * 2.1, 320), window.innerWidth * 0.42);
+        var box = document.createElement('div');
+        box.className = 'ntflx-preview';
+        box.style.width = Math.round(w) + 'px';
+        box.style.borderColor = accent;
+
+        var media = document.createElement('div');
+        media.className = 'ntflx-preview__media';
+        var bg = d.backdrop_path ? Lampa.TMDB.image('t/p/w780' + d.backdrop_path) : (d.poster_path ? Lampa.TMDB.image('t/p/w500' + d.poster_path) : '');
+        if (bg) media.style.backgroundImage = 'url("' + bg + '")';
+        var ttl = document.createElement('div');
+        ttl.className = 'ntflx-preview__title';
+        ttl.appendChild(document.createTextNode(d.title || d.name || ''));
+        media.appendChild(ttl);
+        box.appendChild(media);
+
+        var info = document.createElement('div');
+        info.className = 'ntflx-preview__info';
+        var line = [];
+        if (d.vote_average) line.push('★ ' + Number(d.vote_average).toFixed(1));
+        var date = d.release_date || d.first_air_date;
+        if (date) line.push(String(date).substring(0, 4));
+        line.push(d.original_name || d.first_air_date ? 'TV' : t('movie'));
+        var l1 = document.createElement('div');
+        l1.className = 'ntflx-preview__meta';
+        l1.appendChild(document.createTextNode(line.join('  ·  ')));
+        info.appendChild(l1);
+        if (d.overview) {
+            var ov = document.createElement('div');
+            ov.className = 'ntflx-preview__text';
+            ov.appendChild(document.createTextNode(d.overview));
+            info.appendChild(ov);
+        }
+        var hint = document.createElement('div');
+        hint.className = 'ntflx-preview__hint';
+        hint.appendChild(document.createTextNode(t('preview_hint')));
+        info.appendChild(hint);
+        box.appendChild(info);
+        document.body.appendChild(box);
+
+        // Place next to the card: right side if there is room, else left; keep inside the screen
+        var bw = box.offsetWidth, bh = box.offsetHeight;
+        var left = r.right + 12;
+        if (left + bw > window.innerWidth - 12) left = r.left - bw - 12;
+        if (left < 12) left = Math.max(12, Math.min(window.innerWidth - bw - 12, r.left));
+        var top = Math.max(70, Math.min(r.top, window.innerHeight - bh - 12));
+        box.style.left = Math.round(left) + 'px';
+        box.style.top = Math.round(top) + 'px';
+        previewEl = box;
+
+        LogoEngine.resolve(d, function (url) {
+            if (!url || previewEl !== box) return;
+            var img = new Image();
+            img.className = 'ntflx-preview__logo';
+            img.onload = function () { if (previewEl === box) { ttl.innerHTML = ''; ttl.appendChild(img); } };
+            img.src = url;
+        });
+    }
+
+    function schedulePreview() {
+        hidePreview();
+        if (!previewAllowed()) return;
+        previewTimer = setTimeout(function () {
+            if (!previewAllowed()) return;
+            var c = document.querySelector('.activity--active .card.focus') || document.querySelector('.card.focus');
+            if (c) showPreview(c);
+        }, 1100);
+    }
+
+    function initPreview() {
+        if (window.__ntflx_preview_bound) return;
+        window.__ntflx_preview_bound = true;
+        document.addEventListener('keydown', schedulePreview, true);
+        document.addEventListener('mouseover', function (e) {
+            var c = e.target && e.target.closest ? e.target.closest('.card') : null;
+            if (!c) { if (previewEl) hidePreview(); return; }
+            schedulePreview();
+        }, true);
+        document.addEventListener('wheel', hidePreview, true);
+        document.addEventListener('touchstart', hidePreview, true);
+        document.addEventListener('scroll', function () { if (previewEl) hidePreview(); }, true);
+    }
+
+    function initExtras() {
+        initRows();
+        initPreview();
+        if (Lampa.Listener) {
+            Lampa.Listener.follow('activity', function () { hidePreview(); setTimeout(function () { removeTrailers(false); }, 60); });
+        }
+        if (Lampa.Player && Lampa.Player.listener) {
+            Lampa.Player.listener.follow('start', function () { hidePreview(); removeTrailers(true); });
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -801,7 +1127,7 @@
         css += '@media (min-width: 769px) {\n' + rule('.full-start-new__body', 'min-height:74vh' + I + ';padding-top:5em' + I + ';-webkit-box-sizing:border-box' + I + ';box-sizing:border-box' + I + ';') + '}\n';
         css += rule('.full-start-new__left, .full-start__left', 'display:none' + I + ';');
         css += rule('.full-start-new__right, .full-start__right', 'background:none' + I + ';max-width:46em' + I + ';');
-        css += rule('.full-start-new__title, .full-start__title', 'font-family:' + font + I + ';font-weight:900' + I + ';letter-spacing:-0.02em' + I + ';line-height:1.05' + I + ';color:#fff' + I + ';text-shadow:0 4px 16px rgba(0,0,0,0.8)' + I + ';background:none' + I + ';max-width:100%' + I + ';');
+        css += rule('.full-start-new__title, .full-start__title', 'font-family:' + font + I + ';font-weight:900' + I + ';letter-spacing:-0.02em' + I + ';line-height:1.05' + I + ';color:#fff' + I + ';text-shadow:0 4px 16px rgba(0,0,0,0.8)' + I + ';background:none' + I + ';max-width:100%' + I + ';white-space:normal' + I + ';overflow:visible' + I + ';overflow-wrap:break-word' + I + ';word-wrap:break-word' + I + ';');
         css += rule('.full-start-new__title img, .full-start__title img', 'max-width:100%' + I + ';background:none' + I + ';box-shadow:none' + I + ';');
         css += rule('.full-start-new__head, .full-start-new__details, .full-start-new__tagline, .full-start-new__rate-line, .full-start__details, .full-start__tagline, .full-start__rate-line, .full-start-new__text, .full-start__text', 'font-family:' + font + I + ';text-shadow:0 2px 4px rgba(0,0,0,0.6)' + I + ';');
         css += rule('.full-start-new__reactions, .full-start__reactions', 'display:none' + I + ';');
@@ -895,6 +1221,33 @@
         css += rule('.ntflx-overlay__actor-name', 'font-weight:600' + I + ';');
         css += rule('.ntflx-overlay__actor-role', 'font-size:0.8em' + I + ';color:rgba(255,255,255,0.55)' + I + ';');
 
+        // ── Extras: trailer, top-10, progress, preview ──
+        css += rule('.ntflx-trailer', 'position:absolute' + I + ';left:0' + I + ';top:0' + I + ';right:0' + I + ';bottom:0' + I + ';z-index:0' + I + ';overflow:hidden' + I + ';pointer-events:none' + I + ';opacity:0' + I + ';' + tr('opacity 0.9s ease') + '-webkit-mask-image:-webkit-linear-gradient(top, rgba(0,0,0,0) 0%, #000 22%)' + I + ';-webkit-mask-image:linear-gradient(to bottom, rgba(0,0,0,0) 0%, #000 22%)' + I + ';mask-image:linear-gradient(to bottom, rgba(0,0,0,0) 0%, #000 22%)' + I + ';');
+        css += rule('.ntflx-trailer--on', 'opacity:1' + I + ';');
+        css += rule('.ntflx-trailer iframe', 'position:absolute' + I + ';left:50%' + I + ';top:42%' + I + ';width:100vw' + I + ';height:56.25vw' + I + ';min-height:100%' + I + ';min-width:177.78vh' + I + ';border:0' + I + ';pointer-events:none' + I + ';' + tf('translate(-50%,-50%) scale(1.25)'));
+        css += rule('.ntflx-rank', 'margin-left:4.4em' + I + ';position:relative' + I + ';overflow:visible' + I + ';');
+        css += rule('.ntflx-rank__num', 'position:absolute' + I + ';right:100%' + I + ';margin-right:-0.07em' + I + ';bottom:0.02em' + I + ';z-index:0' + I + ';font-family:' + font + I + ';font-weight:900' + I + ';font-size:8em' + I + ';line-height:0.8' + I + ';letter-spacing:-0.06em' + I + ';white-space:nowrap' + I + ';color:rgba(' + c.bgRgb + ',0.9)' + I + ';-webkit-text-stroke:3px rgba(255,255,255,0.85)' + I + ';text-shadow:0 0 18px rgba(0,0,0,0.6)' + I + ';pointer-events:none' + I + ';');
+        css += rule('.ntflx-rank[data-rank="10"] .ntflx-rank__num', 'letter-spacing:-0.12em' + I + ';');
+        css += rule('.ntflx-rank[data-rank="10"]', 'margin-left:8.4em' + I + ';');
+        css += rule('.ntflx-rank .card__view', 'position:relative' + I + ';z-index:1' + I + ';');
+        css += rule('.ntflx-rank.focus .ntflx-rank__num', '-webkit-text-stroke-color:' + c.accent + I + ';');
+        css += rule('.ntflx-progress', 'position:absolute' + I + ';left:0.5em' + I + ';right:0.5em' + I + ';bottom:0.5em' + I + ';height:0.28em' + I + ';background:rgba(255,255,255,0.28)' + I + ';-webkit-border-radius:1em' + I + ';border-radius:1em' + I + ';overflow:hidden' + I + ';z-index:3' + I + ';');
+        css += rule('.card-watched ~ .ntflx-progress', 'display:none' + I + ';');
+        css += rule('.ntflx-progress__fill', 'height:100%' + I + ';background:' + c.accent + I + ';-webkit-border-radius:1em' + I + ';border-radius:1em' + I + ';');
+        css += rule('.ntflx-progress__label', 'position:absolute' + I + ';left:0.5em' + I + ';bottom:1em' + I + ';z-index:3' + I + ';font-size:0.8em' + I + ';font-weight:700' + I + ';padding:0.1em 0.45em' + I + ';background:rgba(0,0,0,0.65)' + I + ';-webkit-border-radius:0.3em' + I + ';border-radius:0.3em' + I + ';color:#fff' + I + ';');
+        css += rule('.ntflx-preview', 'position:fixed' + I + ';z-index:14' + I + ';pointer-events:none' + I + ';background:rgb(' + mix(c.bgRgb, 24) + ')' + I + ';border:1px solid' + I + ';border-color:rgba(255,255,255,0.12)' + I + ';-webkit-border-radius:0.8em' + I + ';border-radius:0.8em' + I + ';overflow:hidden' + I + ';box-shadow:0 1.2em 3em rgba(0,0,0,0.75)' + I + ';font-family:' + font + I + ';' +
+            '-webkit-animation:ntflxPop 0.22s ease-out' + I + ';animation:ntflxPop 0.22s ease-out' + I + ';');
+        css += '@-webkit-keyframes ntflxPop{from{opacity:0;-webkit-transform:scale(0.94)}to{opacity:1;-webkit-transform:none}}\n@keyframes ntflxPop{from{opacity:0;transform:scale(0.94)}to{opacity:1;transform:none}}\n';
+        css += rule('.ntflx-preview__media', 'position:relative' + I + ';padding-top:56.25%' + I + ';background-size:cover' + I + ';background-position:center' + I + ';background-color:#111' + I + ';');
+        css += rule('.ntflx-preview__media::after', 'content:""' + I + ';position:absolute' + I + ';left:0' + I + ';right:0' + I + ';bottom:0' + I + ';height:60%' + I + ';background:-webkit-linear-gradient(bottom, rgb(' + mix(c.bgRgb, 24) + '), rgba(0,0,0,0))' + I + ';background:linear-gradient(to top, rgb(' + mix(c.bgRgb, 24) + '), rgba(0,0,0,0))' + I + ';');
+        css += rule('.ntflx-preview__title', 'position:absolute' + I + ';left:0.9em' + I + ';right:0.9em' + I + ';bottom:0.6em' + I + ';z-index:1' + I + ';font-size:1.35em' + I + ';font-weight:900' + I + ';color:#fff' + I + ';text-shadow:0 2px 8px rgba(0,0,0,0.8)' + I + ';line-height:1.1' + I + ';');
+        css += rule('.ntflx-preview__logo', 'display:block' + I + ';max-width:70%' + I + ';max-height:3.2em' + I + ';');
+        css += rule('.ntflx-preview__info', 'padding:0.8em 1.1em 1em' + I + ';');
+        css += rule('.ntflx-preview__meta', 'font-size:0.95em' + I + ';font-weight:700' + I + ';color:#46d369' + I + ';margin-bottom:0.5em' + I + ';');
+        css += rule('.ntflx-preview__text', 'font-size:0.9em' + I + ';line-height:1.4' + I + ';color:rgba(255,255,255,0.8)' + I + ';max-height:4.2em' + I + ';overflow:hidden' + I + ';display:-webkit-box' + I + ';-webkit-line-clamp:3' + I + ';-webkit-box-orient:vertical' + I + ';');
+        css += rule('.ntflx-preview__hint', 'margin-top:0.7em' + I + ';font-size:0.8em' + I + ';color:rgba(255,255,255,0.5)' + I + ';');
+        css += '@media (max-width: 768px) {\n' + rule('.ntflx-rank', 'margin-left:2.6em' + I + ';') + rule('.ntflx-rank[data-rank="10"]', 'margin-left:4.4em' + I + ';') + rule('.ntflx-rank__num', 'font-size:4.6em' + I + ';-webkit-text-stroke-width:2px' + I + ';') + rule('.ntflx-preview, .ntflx-trailer', 'display:none' + I + ';') + '}\n';
+
         // ── Lampa modals and tabs ──
         css += rule('.modal__content', 'background:rgba(' + c.bgRgb + ',0.96)' + I + ';' + (c.lite ? '' : bf('blur(20px)')) + '-webkit-border-radius:1.2em' + I + ';border-radius:1.2em' + I + ';border:1px solid rgba(255,255,255,0.08)' + I + ';');
         css += rule('.modal__title', 'font-family:' + font + I + ';font-weight:800' + I + ';');
@@ -974,6 +1327,7 @@
 
         var groups = [
             ['sec_general', [
+                { name: 'ntflx_preset', values: opts(['custom', t('preset_custom'), 'netflix', 'Netflix', 'gold', 'Cinema Gold', 'midnight', 'Midnight', 'amoled', 'AMOLED Lite']), def: 'custom', title: 'preset', descr: 'preset_d' },
                 { name: 'ntflx_perf_mode', values: opts(['auto', t('perf_auto'), 'quality', t('perf_quality'), 'lite', t('perf_lite')]), def: 'auto', title: 'perf_mode', descr: 'perf_mode_d' },
                 { name: 'ntflx_accent_color', values: opts(['#e50914', t('red'), '#d4af37', t('gold'), '#c0c0c0', t('silver'), '#007aff', t('blue'), '#7b5cff', t('purple'), '#2ecc71', t('green'), '#ff7a18', t('orange'), '#ff2d78', t('pink')]), def: '#e50914', title: 'accent_color' },
                 { name: 'ntflx_font_family', values: opts(['Montserrat', 'Montserrat', 'Inter', 'Inter', 'Roboto', 'Roboto', 'Open Sans', 'Open Sans', 'Manrope', 'Manrope', 'system', t('font_system')]), def: 'Montserrat', title: 'font_family' },
@@ -1010,6 +1364,13 @@
                 { name: 'ntflx_backdrop_blur', values: opts(['0px', t('off'), '10px', t('light'), '30px', t('medium'), '50px', t('strong')]), def: '30px', title: 'sb_blur' },
                 { name: 'ntflx_font_size_sidebar', values: opts(['native', t('native'), '0.9em', t('s'), '1.0em', t('m'), '1.1em', t('l'), '1.2em', t('xl')]), def: 'native', title: 'sb_font' },
                 { name: 'ntflx_menu_focus', values: opts(['fill', t('menu_fill'), 'line', t('menu_line')]), def: 'fill', title: 'menu_focus' }
+            ]],
+            ['sec_extras', [
+                { name: 'ntflx_trailer', values: opts(['auto', t('auto'), 'on', t('on'), 'off', t('off')]), def: 'auto', title: 'trailer', descr: 'trailer_d' },
+                { name: 'ntflx_continue_row', values: opts(['on', t('on'), 'off', t('off')]), def: 'on', title: 'continue_row', descr: 'rows_d' },
+                { name: 'ntflx_top10', values: opts(['on', t('on'), 'off', t('off')]), def: 'on', title: 'top10_set', descr: 'rows_d' },
+                { name: 'ntflx_progress', values: opts(['on', t('on'), 'off', t('off')]), def: 'on', title: 'progress_set' },
+                { name: 'ntflx_preview', values: opts(['on', t('on'), 'off', t('off')]), def: 'on', title: 'preview_set' }
             ]]
         ];
 
@@ -1039,7 +1400,7 @@
                     component: COMP,
                     param: { name: it.name, type: 'select', values: it.values, 'default': it.def },
                     field: field,
-                    onChange: onChange
+                    onChange: it.name === 'ntflx_preset' ? function () { applyPreset(store('ntflx_preset', 'custom')); onChange(); } : onChange
                 });
             }
         }
@@ -1059,6 +1420,7 @@
         initHeroProcessor();
         initCardProcessor();
         initScrollFog();
+        initExtras();
         runFpsProbe();
 
         if (Lampa.Storage && Lampa.Storage.listener) {

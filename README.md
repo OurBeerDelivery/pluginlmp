@@ -42,11 +42,22 @@ The file is written for old devices on purpose:
 
 | Section | Options |
 | --- | --- |
-| General | Performance mode, accent colour (8), font (incl. a fast system font), background tone |
+| General | Style preset (Netflix, Cinema Gold, Midnight, AMOLED Lite), performance mode, accent colour (8), font (incl. a fast system font), background tone |
 | Movie page | Minimal or full details, logo size, logo language, backdrop darkening, which ratings to show |
 | Buttons | Glass / outline / solid, transparency 8–60 %, blur on/off, pill / rounded / square, focus style, size |
 | Cards | Focus zoom, move neighbours apart, corner radius, focus and idle borders, glow, rating badge style, titles |
 | Side menu | Width, background, blur, font size, focus style |
+| Extras | Background trailer (auto/on/off), "Continue movies" row, "Top 10 today" row, progress bars on cards, card preview on long focus |
+
+### Extras
+
+- **Background trailer.** On the movie page a muted YouTube trailer (youtube-nocookie) fades in behind the title after about 3 seconds. Auto mode plays it on TVs and computers only; it is off on phones and in Lite mode, stops when you leave the page or start playback, and never takes focus.
+- **Continue movies.** A row at the top of the main screen with the movies you have started, with a progress bar. Lampa's own row for series stays. Every card that has progress also gets a thin bar.
+- **Top 10 today.** TMDB daily trending, with big outlined numbers next to the cards.
+- **Card preview.** Hold focus on a card for about a second (remote or mouse) and a panel with the backdrop, logo, rating, year and description appears next to it. Off on touch screens and in Lite mode.
+- **Style presets.** One choice sets colour, font, buttons, cards and menu at once; any option can still be changed afterwards.
+
+The rows appear after the main screen reloads.
 
 ## Screenshots
 
@@ -57,6 +68,16 @@ The file is written for old devices on purpose:
 | Phone home | Phone movie page | Settings |
 | --- | --- | --- |
 | ![](docs/screenshots/mobile-home.jpg) | ![](docs/screenshots/mobile-movie.jpg) | ![](docs/screenshots/settings-1.jpg) |
+
+| Continue movies | Top 10 | Card preview |
+| --- | --- | --- |
+| ![](docs/screenshots/tv-continue.jpg) | ![](docs/screenshots/tv-top10.jpg) | ![](docs/screenshots/tv-preview.jpg) |
+
+| Background trailer | Style presets | Phone Top 10 |
+| --- | --- | --- |
+| ![](docs/screenshots/tv-trailer.jpg) | ![](docs/screenshots/presets.jpg) | ![](docs/screenshots/mobile-top10.jpg) |
+
+The trailer screenshot uses a local stand-in page because YouTube is not reachable from the test machine.
 
 Posters in the screenshots are generated placeholders.
 
